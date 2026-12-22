@@ -1,29 +1,59 @@
 <!DOCTYPE html>
-<html lang="bn">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<html lang="bn"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>Bike Race</title>
 <style>
-body{margin:0;font-family:sans-serif;background:linear-gradient(#0f2027,#203a43,#2c5364);color:#fff;text-align:center;min-height:100vh}
-h1{font-size:42px;margin:40px 0 5px}
-p{color:#ffd54f}
-.bike{font-size:90px;margin:20px}
-button{display:block;width:80%;max-width:320px;margin:14px auto;padding:16px;font-size:20px;font-weight:bold;border:0;border-radius:14px;background:#ff9800;color:#fff}
-button:nth-child(2){background:#2196f3}
-.coins{position:absolute;top:15px;right:15px;background:#0008;padding:8px 14px;border-radius:20px}
-</style>
-</head>
-<body>
-<div class="coins">🪙 1000</div>
-<h1>🏍️ BIKE RACE</h1>
-<p>2 - 20 Players Online</p>
-<div class="bike">🏍️</div>
-<div>
-<button onclick="alert('Online room আসছে পরের ধাপে!')">▶ PLAY ONLINE</button>
-<button onclick="alert('Garage আসছে!')">🔧 GARAGE</button>
-<button onclick="alert('Shop আসছে!')">🛒 SHOP</button>
-<button onclick="alert('Leaderboard আসছে!')">🏆 LEADERBOARD</button>
+body{margin:0;font-family:sans-serif;background:#102a43;color:#fff;text-align:center;overflow:hidden}
+button{padding:16px 30px;font-size:20px;font-weight:bold;border:0;border-radius:14px;background:#ff9800;color:#fff;margin:10px}
+#game{display:none}
+canvas{background:linear-gradient(#87ceeb 40%,#2e7d32 40%);width:100vw;height:72vh;display:block}
+.ctrl{position:fixed;bottom:15px;width:100%;display:flex;justify-content:space-between;padding:0 15px;box-sizing:border-box}
+.ctrl button{width:90px;height:80px;font-size:32px;background:#0009}
+#hud{font-size:22px;font-weight:bold;padding:10px}
+</style></head><body>
+<div id="menu">
+<h1>🏍️ BIKE RACE</h1><p>তুমি + ১৯ বট = ২০ জন</p>
+<div style="font-size:90px">🏍️</div>
+<button onclick="start()">▶ PLAY</button><br>
+<button style="background:#2196f3" onclick="alert('Garage আসছে!')">🔧 GARAGE</button>
+<button style="background:#9c27b0" onclick="alert('Shop আসছে!')">🛒 SHOP</button>
 </div>
-</body>
-</html>
+<div id="game">
+<div id="hud">Position: 20/20 &nbsp; Speed: 0</div>
+<canvas id="c" width="400" height="500"></canvas>
+<div class="ctrl">
+<button ontouchstart="key=-1" ontouchend="key=0">◀</button>
+<button ontouchstart="nitro=1" ontouchend="nitro=0" style="background:#e91e63">🔥</button>
+<button ontouchstart="key=1" ontouchend="key=0">▶</button>
+</div></div>
+<script>
+let x=0,key=0,nitro=0,speed=0,dist=0,bots=[];
+const ctx=document.getElementById('c').getContext('2d');
+function start(){
+document.getElementById('menu').style.display='none';
+document.getElementById('game').style.display='block';
+bots=Array.from({length:19},()=>({d:Math.random()*80-20,l:Math.random()*1.6-.8,s:2.6+Math.random()*.9}));
+requestAnimationFrame(loop);
+}
+function loop(){
+speed=Math.min(speed+.05,nitro?6:4);
+dist+=speed; x=Math.max(-1,Math.min(1,x+key*.04));
+bots.forEach(b=>b.d+=b.s);
+let pos=1+bots.filter(b=>b.d>dist).length;
+document.getElementById('hud').textContent='Position: '+pos+'/20  Speed: '+Math.round(speed*30)+' km/h';
+ctx.clearRect(0,0,400,500);
+// road
+ctx.fillStyle='#444';ctx.beginPath();
+ctx.moveTo(150,200);ctx.lineTo(250,200);ctx.lineTo(400,500);ctx.lineTo(0,500);ctx.fill();
+// lines
+ctx.fillStyle='#fff';
+for(let i=0;i<8;i++){let y=200+((i*60+dist*4)%300);let w=(y-200)/30;ctx.fillRect(200-w/2,y,w,14);}
+// bots
+ctx.font='34px serif';ctx.textAlign='center';
+bots.forEach(b=>{let r=b.d-dist;if(r>-10&&r<120){let s=1-r/130;ctx.fillText('🏍️',200+(b.l-x)*160*s,470-r*2.2);}});
+// player
+ctx.font='70px serif';ctx.fillText('🏍️',200+x*130,480);
+if(dist<3000)requestAnimationFrame(loop);
+else alert('🏁 Race শেষ! তুমি '+pos+' নম্বরে!');
+}
+</script></body></html>
