@@ -4,56 +4,87 @@
 <title>Bike Race</title>
 <style>
 body{margin:0;font-family:sans-serif;background:#102a43;color:#fff;text-align:center;overflow:hidden}
-button{padding:16px 30px;font-size:20px;font-weight:bold;border:0;border-radius:14px;background:#ff9800;color:#fff;margin:10px}
-#game{display:none}
-canvas{background:linear-gradient(#87ceeb 40%,#2e7d32 40%);width:100vw;height:72vh;display:block}
+button{padding:15px 26px;font-size:19px;font-weight:bold;border:0;border-radius:14px;background:#ff9800;color:#fff;margin:8px}
+canvas{background:linear-gradient(#87ceeb 40%,#2e7d32 40%);width:100vw;height:70vh;display:block}
 .ctrl{position:fixed;bottom:15px;width:100%;display:flex;justify-content:space-between;padding:0 15px;box-sizing:border-box}
 .ctrl button{width:90px;height:80px;font-size:32px;background:#0009}
-#hud{font-size:22px;font-weight:bold;padding:10px}
+.card{background:#ffffff22;border-radius:16px;padding:15px;margin:12px}
+.sel{outline:4px solid #ffd54f}
 </style></head><body>
 <div id="menu">
-<h1>🏍️ BIKE RACE</h1><p>তুমি + ১৯ বট = ২০ জন</p>
-<div style="font-size:90px">🏍️</div>
+<h1>🏍️ BIKE RACE</h1>
+<p>🪙 <span id="coins">0</span> &nbsp;|&nbsp; তুমি + ১৯ বট = ২০ জন</p>
+<div id="mybike" style="font-size:90px">🏍️</div>
 <button onclick="start()">▶ PLAY</button><br>
-<button style="background:#2196f3" onclick="alert('Garage আসছে!')">🔧 GARAGE</button>
-<button style="background:#9c27b0" onclick="alert('Shop আসছে!')">🛒 SHOP</button>
+<button style="background:#2196f3" onclick="show('garage')">🔧 GARAGE</button>
+<button style="background:#9c27b0" onclick="show('shop')">🛒 SHOP</button>
 </div>
-<div id="game">
-<div id="hud">Position: 20/20 &nbsp; Speed: 0</div>
+<div id="garage" style="display:none">
+<h2>🔧 GARAGE</h2><div id="bikes"></div>
+<button onclick="show('menu')">⬅ BACK</button>
+</div>
+<div id="shop" style="display:none">
+<h2>🛒 SHOP</h2>
+<div class="card">🪙 500 Coins<br><button onclick="buyCoins()">FREE নাও (টেস্ট)</button></div>
+<button onclick="show('menu')">⬅ BACK</button>
+</div>
+<div id="game" style="display:none">
+<div id="hud" style="font-size:21px;font-weight:bold;padding:10px"></div>
 <canvas id="c" width="400" height="500"></canvas>
 <div class="ctrl">
 <button ontouchstart="key=-1" ontouchend="key=0">◀</button>
 <button ontouchstart="nitro=1" ontouchend="nitro=0" style="background:#e91e63">🔥</button>
 <button ontouchstart="key=1" ontouchend="key=0">▶</button>
 </div></div>
+<div id="result" style="display:none">
+<h1>🏁 RACE শেষ!</h1><h2 id="rtext"></h2>
+<button onclick="show('menu')">🏠 MENU</button>
+<button onclick="start()">🔄 আবার খেলো</button>
+</div>
 <script>
-let x=0,key=0,nitro=0,speed=0,dist=0,bots=[];
+let coins=+localStorage.coins||1000, owned=JSON.parse(localStorage.owned||'[0]'), sel=+localStorage.sel||0;
+const BIKES=[{n:'Normal Bike',e:'🏍️',p:0,s:4},{n:'Sports Bike',e:'🏎️',p:800,s:4.6},{n:'Super Bike',e:'🚀',p:2000,s:5.2}];
+let x=0,key=0,nitro=0,speed=0,dist=0,bots=[],audio;
 const ctx=document.getElementById('c').getContext('2d');
+function save(){localStorage.coins=coins;localStorage.owned=JSON.stringify(owned);localStorage.sel=sel;draw();}
+function show(id){['menu','garage','shop','game','result'].forEach(i=>document.getElementById(i).style.display=i==id?'block':'none');draw();}
+function draw(){
+document.getElementById('coins').textContent=coins;
+document.getElementById('mybike').textContent=BIKES[sel].e;
+document.getElementById('bikes').innerHTML=BIKES.map((b,i)=>
+`<div class="card ${i==sel?'sel':''}"><div style="font-size:60px">${b.e}</div>${b.n}<br>Speed: ${b.s}<br>
+<button onclick="pick(${i})">${owned.includes(i)?(i==sel?'SELECTED':'SELECT'):'🪙 '+b.p+' কিনো'}</button></div>`).join('');
+}
+function pick(i){
+if(owned.includes(i))sel=i;
+else if(coins>=BIKES[i].p){coins-=BIKES[i].p;owned.push(i);sel=i;alert('🎉 '+BIKES[i].n+' কিনলে!');}
+else alert('কয়েন কম! রেস খেলে কয়েন জমাও।');
+save();
+}
+function buyCoins(){coins+=500;save();alert('🪙 500 Coins পেলে!');}
+function beep(f){try{audio=audio||new AudioContext();let o=audio.createOscillator();o.frequency.value=f;o.connect(audio.destination);o.start();o.stop(audio.currentTime+.15);}catch(e){}}
 function start(){
-document.getElementById('menu').style.display='none';
-document.getElementById('game').style.display='block';
+show('game');x=0;speed=0;dist=0;beep(440);
 bots=Array.from({length:19},()=>({d:Math.random()*80-20,l:Math.random()*1.6-.8,s:2.6+Math.random()*.9}));
 requestAnimationFrame(loop);
 }
 function loop(){
-speed=Math.min(speed+.05,nitro?6:4);
-dist+=speed; x=Math.max(-1,Math.min(1,x+key*.04));
+let max=BIKES[sel].s+(nitro?2:0);
+speed=Math.min(speed+.05,max); if(nitro&&Math.random()<.1)beep(880);
+dist+=speed;x=Math.max(-1,Math.min(1,x+key*.04));
 bots.forEach(b=>b.d+=b.s);
 let pos=1+bots.filter(b=>b.d>dist).length;
-document.getElementById('hud').textContent='Position: '+pos+'/20  Speed: '+Math.round(speed*30)+' km/h';
+document.getElementById('hud').textContent='Position: '+pos+'/20  Speed: '+Math.round(speed*30)+' km/h  '+Math.min(100,Math.round(dist/30))+'%';
 ctx.clearRect(0,0,400,500);
-// road
-ctx.fillStyle='#444';ctx.beginPath();
-ctx.moveTo(150,200);ctx.lineTo(250,200);ctx.lineTo(400,500);ctx.lineTo(0,500);ctx.fill();
-// lines
+ctx.fillStyle='#444';ctx.beginPath();ctx.moveTo(150,200);ctx.lineTo(250,200);ctx.lineTo(400,500);ctx.lineTo(0,500);ctx.fill();
 ctx.fillStyle='#fff';
 for(let i=0;i<8;i++){let y=200+((i*60+dist*4)%300);let w=(y-200)/30;ctx.fillRect(200-w/2,y,w,14);}
-// bots
 ctx.font='34px serif';ctx.textAlign='center';
 bots.forEach(b=>{let r=b.d-dist;if(r>-10&&r<120){let s=1-r/130;ctx.fillText('🏍️',200+(b.l-x)*160*s,470-r*2.2);}});
-// player
-ctx.font='70px serif';ctx.fillText('🏍️',200+x*130,480);
+ctx.font='70px serif';ctx.fillText(BIKES[sel].e,200+x*130,480);
 if(dist<3000)requestAnimationFrame(loop);
-else alert('🏁 Race শেষ! তুমি '+pos+' নম্বরে!');
+else{let reward=(21-pos)*50;coins+=reward;save();beep(660);
+document.getElementById('rtext').innerHTML='তুমি '+pos+' নম্বরে!<br>🪙 +'+reward+' Coins';show('result');}
 }
+draw();
 </script></body></html>
